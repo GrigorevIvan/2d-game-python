@@ -8,11 +8,8 @@ class Game:
 
         self.cell_size = 80
         self.map = self.load_map_from_file("map.txt")
-        self.map_width = 12
-        self.map_height = 8
-        if self.map:
-            self.map_width = len(self.map[0])
-            self.map_height = len(self.map)
+        self.map_width = len(self.map[0])
+        self.map_height = len(self.map)
         self.screen_width = self.map_width * self.cell_size
         self.screen_height = self.map_height * self.cell_size + 100
         self.screen = pygame.display.set_mode(
@@ -71,87 +68,25 @@ class Game:
             sprite_path = self.sprite_paths[sprite_name]
             try:
                 sprite_sheet = pygame.image.load(sprite_path)
+                sheet_w = sprite_sheet.get_width()
+                sheet_h = sprite_sheet.get_height()
 
-                if "player_" in sprite_name or "enemy_" in sprite_name:
-                    sheet_w = sprite_sheet.get_width()
-                    sheet_h = sprite_sheet.get_height()
-                    is_sheet = sheet_w >= sheet_h * 2
-
-                    if not is_sheet or sprite_name == "player_idle":
-                        scaled_sprite = pygame.Surface(
-                            (self.cell_size, self.cell_size), pygame.SRCALPHA
-                        )
-                        sprite_ratio = sheet_w / sheet_h
-
-                        if sprite_name == "player_idle":
-                            scale_factor = 0.8
-                        else:
-                            scale_factor = 1
-                        if sprite_ratio > 1:
-                            new_width = int(self.cell_size * scale_factor)
-                            new_height = int(new_width / sprite_ratio)
-                        else:
-                            new_height = int(self.cell_size * scale_factor)
-                            new_width = int(new_height * sprite_ratio)
-
-                        scaled_img = pygame.transform.smoothscale(
-                            sprite_sheet, (new_width, new_height)
-                        )
-                        x_offset = (self.cell_size - new_width) // 2
-                        y_offset = (self.cell_size - new_height) // 2
-                        scaled_sprite.blit(scaled_img, (x_offset, y_offset))
-                        sprites[sprite_name] = [scaled_sprite]
-                    else:
-                        frame_count = sheet_w // sheet_h
-                        if frame_count < 1:
-                            frame_count = 1
-                        frames = []
-                        frame_width = sheet_w // frame_count
-                        frame_index = 0
-                        while frame_index < frame_count:
-                            frame_rect = pygame.Rect(
-                                frame_index * frame_width,
-                                0,
-                                frame_width,
-                                sheet_h,
-                            )
-                            frame_surface = sprite_sheet.subsurface(frame_rect)
-                            scaled_frame = pygame.Surface(
-                                (self.cell_size, self.cell_size),
-                                pygame.SRCALPHA
-                            )
-                            frame_ratio = frame_width / sheet_h
-
-                            if frame_ratio > 1:
-                                new_width = self.cell_size
-                                new_height = int(self.cell_size / frame_ratio)
-                            else:
-                                new_height = self.cell_size
-                                new_width = int(self.cell_size * frame_ratio)
-
-                            scaled_img = pygame.transform.smoothscale(
-                                frame_surface, (new_width, new_height)
-                            )
-                            x_offset = (self.cell_size - new_width) // 2
-                            y_offset = (self.cell_size - new_height) // 2
-                            scaled_frame.blit(scaled_img, (x_offset, y_offset))
-                            frames.append(scaled_frame)
-                            frame_index += 1
-                        sprites[sprite_name] = frames
-                else:
+                scale_factor = 0.8 if sprite_name == "player_idle" else 1.0
+                is_animation = (
+                    sheet_w >= sheet_h * 2 and ("walk" in sprite_name)
+                )
+                if not is_animation:
                     scaled_sprite = pygame.Surface(
                         (self.cell_size, self.cell_size), pygame.SRCALPHA
                     )
-                    sprite_ratio = (
-                        sprite_sheet.get_width() / sprite_sheet.get_height()
-                    )
+                    sprite_ratio = sheet_w / sheet_h
 
                     if sprite_ratio > 1:
-                        new_width = self.cell_size
-                        new_height = int(self.cell_size / sprite_ratio)
+                        new_width = int(self.cell_size * scale_factor)
+                        new_height = int(new_width / sprite_ratio)
                     else:
-                        new_height = self.cell_size
-                        new_width = int(self.cell_size * sprite_ratio)
+                        new_height = int(self.cell_size * scale_factor)
+                        new_width = int(new_height * sprite_ratio)
 
                     scaled_img = pygame.transform.smoothscale(
                         sprite_sheet, (new_width, new_height)
@@ -159,7 +94,46 @@ class Game:
                     x_offset = (self.cell_size - new_width) // 2
                     y_offset = (self.cell_size - new_height) // 2
                     scaled_sprite.blit(scaled_img, (x_offset, y_offset))
-                    sprites[sprite_name] = scaled_sprite
+
+                    if "player_" in sprite_name or "enemy_" in sprite_name:
+                        sprites[sprite_name] = [scaled_sprite]
+                    else:
+                        sprites[sprite_name] = scaled_sprite
+                else:
+                    frame_count = sheet_w // sheet_h
+                    frames = []
+                    frame_width = sheet_w // frame_count
+                    frame_index = 0
+                    while frame_index < frame_count:
+                        frame_rect = pygame.Rect(
+                            frame_index * frame_width,
+                            0,
+                            frame_width,
+                            sheet_h,
+                        )
+                        frame_surface = sprite_sheet.subsurface(frame_rect)
+                        scaled_frame = pygame.Surface(
+                            (self.cell_size, self.cell_size),
+                            pygame.SRCALPHA
+                        )
+                        frame_ratio = frame_width / sheet_h
+
+                        if frame_ratio > 1:
+                            new_width = self.cell_size
+                            new_height = int(self.cell_size / frame_ratio)
+                        else:
+                            new_height = self.cell_size
+                            new_width = int(self.cell_size * frame_ratio)
+
+                        scaled_img = pygame.transform.smoothscale(
+                            frame_surface, (new_width, new_height)
+                        )
+                        x_offset = (self.cell_size - new_width) // 2
+                        y_offset = (self.cell_size - new_height) // 2
+                        scaled_frame.blit(scaled_img, (x_offset, y_offset))
+                        frames.append(scaled_frame)
+                        frame_index += 1
+                    sprites[sprite_name] = frames
 
             except Exception:
                 print("Спрайт отсутствует:", sprite_path)
@@ -183,55 +157,50 @@ class Game:
             print(f"Файл карты {filename} не найден")
             sys.exit()
 
-    def find_enemies(self):
-        enemies = []
-        self.enemy_directions = []
+    def find_on_map(self, symbol):
+        results = []
         y = 0
         while y < len(self.map):
             x = 0
             while x < len(self.map[y]):
-                if self.map[y][x] == "X":
-                    enemies.append(
-                        {
-                            "x": x,
-                            "y": y,
-                            "start_x": x,
-                            "start_y": y,
-                            "direction": "right",
-                            "move_pattern": [(1, 0), (0, 1), (-1, 0), (0, -1)],
-                            "pattern_index": 0,
-                            "max_steps": 1,
-                        }
-                    )
-                    self.enemy_directions.append("right")
-                    row = list(self.map[y])
-                    row[x] = " "
-                    self.map[y] = "".join(row)
+                if self.map[y][x] == symbol:
+                    results.append((x, y))
                 x += 1
             y += 1
+        return results
+
+    def find_enemies(self):
+        enemies = []
+        positions = self.find_on_map("X")
+        i = 0
+        while i < len(positions):
+            x, y = positions[i]
+            enemies.append(
+                {
+                    "x": x,
+                    "y": y,
+                    "start_x": x,
+                    "start_y": y,
+                    "direction": "right",
+                    "move_pattern": [(1, 0), (0, 1), (-1, 0), (0, -1)],
+                    "pattern_index": 0,
+                    "max_steps": 1,
+                }
+            )
+            self.enemy_directions.append("right")
+            row = list(self.map[y])
+            row[x] = " "
+            self.map[y] = "".join(row)
+            i += 1
         return enemies
 
     def count_collectibles(self):
-        count = 0
-        y = 0
-        while y < len(self.map):
-            x = 0
-            while x < len(self.map[y]):
-                if self.map[y][x] == "C":
-                    count += 1
-                x += 1
-            y += 1
-        return count
+        return len(self.find_on_map("C"))
 
     def find_player_start(self):
-        y = 0
-        while y < len(self.map):
-            x = 0
-            while x < len(self.map[y]):
-                if self.map[y][x] == "P":
-                    return [x, y]
-                x += 1
-            y += 1
+        positions = self.find_on_map("P")
+        if positions:
+            return [positions[0][0], positions[0][1]]
         return [1, 1]
 
     def move_enemies(self):
@@ -335,22 +304,21 @@ class Game:
 
         i = 0
         while i < len(self.enemies):
-            if i < len(self.enemy_directions):
-                enemy_direction = self.enemy_directions[i]
-                enemy_sprite_key = "enemy_walk_" + enemy_direction
-                enemy_frames = self.sprites[enemy_sprite_key]
-                current_frame_index = (
+            enemy_direction = self.enemy_directions[i]
+            enemy_sprite_key = "enemy_walk_" + enemy_direction
+            enemy_frames = self.sprites[enemy_sprite_key]
+            current_frame_index = (
                     self.enemy_animation_frame % len(enemy_frames)
-                )
-                current_sprite = enemy_frames[current_frame_index]
+            )
+            current_sprite = enemy_frames[current_frame_index]
 
-                enemy_rect = pygame.Rect(
-                    self.enemies[i]["x"] * self.cell_size,
-                    self.enemies[i]["y"] * self.cell_size + 100,
-                    self.cell_size,
-                    self.cell_size,
-                )
-                self.screen.blit(current_sprite, enemy_rect)
+            enemy_rect = pygame.Rect(
+                self.enemies[i]["x"] * self.cell_size,
+                self.enemies[i]["y"] * self.cell_size + 100,
+                self.cell_size,
+                self.cell_size,
+            )
+            self.screen.blit(current_sprite, enemy_rect)
             i += 1
 
         if self.player_is_moving:
@@ -378,7 +346,7 @@ class Game:
         interface_rect = pygame.Rect(0, 0, self.screen_width, 100)
         pygame.draw.rect(self.screen, (30, 30, 30), interface_rect)
         pygame.draw.line(
-            self.screen, (100, 100, 100), (0, 100), (self.screen_width, 100), 2
+            self.screen, (255, 255, 255), (0, 100), (self.screen_width, 100), 2
         )
 
         moves_text = self.font.render(
